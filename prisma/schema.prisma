@@ -1,0 +1,58 @@
+// Neon PostgreSQL — DATABASE_URL в prisma.config.ts, затем: npm run db:push
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Difficulty {
+  easy
+  medium
+  hard
+}
+
+enum PracticeMode {
+  quiz
+  matching
+}
+
+model Category {
+  id        String   @id @default(uuid())
+  name      String
+  color     String?
+  createdAt DateTime @default(now())
+  words     Word[]
+}
+
+model Word {
+  id          String           @id @default(uuid())
+  term        String
+  translation String
+  example     String?
+  difficulty  Difficulty       @default(medium)
+  imageUrl    String?
+  categoryId  String
+  category    Category         @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  results     PracticeResult[]
+}
+
+model PracticeResult {
+  id        String       @id @default(uuid())
+  wordId    String
+  word      Word         @relation(fields: [wordId], references: [id], onDelete: Cascade)
+  mode      PracticeMode
+  correct   Boolean
+  createdAt DateTime     @default(now())
+
+  @@index([wordId])
+  @@index([createdAt])
+}
+
+model AppSettings {
+  id             String  @id @default("app")
+  lastCategoryId String?
+}

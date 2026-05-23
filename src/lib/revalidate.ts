@@ -13,7 +13,7 @@ export function revalidateAppData() {
   revalidatePath("/add");
 }
 
-/** Во время сессии практики — только статистика, без перезагрузки страницы практики */
+/** During practice sessions, update stats without reloading the practice page. */
 export function revalidateAfterPracticeAnswer() {
   revalidateTag(CACHE_TAGS.stats, "max");
   revalidatePath("/");

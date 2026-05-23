@@ -105,7 +105,7 @@ export function QuizPractice({ words, onComplete, onAbort }: QuizPracticeProps) 
     if (advanceTimer.current) clearTimeout(advanceTimer.current);
     if (
       answeredCount > 0 &&
-      !confirm("Прервать практику? Уже данные ответы сохранены в статистике.")
+      !confirm("Exit practice? Answers you already gave are saved in stats.")
     ) {
       return;
     }
@@ -118,14 +118,14 @@ export function QuizPractice({ words, onComplete, onAbort }: QuizPracticeProps) 
       answeredCount > 0 ? Math.round((correctCount / answeredCount) * 100) : 0;
     return (
       <Card>
-        <CardContent className="space-y-4 p-6 text-center">
-          <p className="text-2xl">🎉</p>
-          <p className="text-lg font-semibold">Сессия завершена</p>
+        <CardContent className="space-y-5 p-8 text-center">
+          <p className="text-4xl">✓</p>
+          <p className="section-title">Session Complete</p>
           <p className="text-muted-foreground">
-            Правильно: {correctCount} из {answeredCount} ({accuracy}%)
+            Correct: {correctCount} of {answeredCount} ({accuracy}%)
           </p>
           <Button onClick={handleFinish} className="w-full" size="lg">
-            Вернуться к практике
+            Back to Practice
           </Button>
         </CardContent>
       </Card>
@@ -133,7 +133,7 @@ export function QuizPractice({ words, onComplete, onAbort }: QuizPracticeProps) 
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <PracticeHeader
         current={step + 1}
         total={total}
@@ -143,22 +143,24 @@ export function QuizPractice({ words, onComplete, onAbort }: QuizPracticeProps) 
       />
 
       <Card key={current.id}>
-        <CardContent className="space-y-4 p-6 text-center">
+        <CardContent className="space-y-5 p-8 text-center">
           {current.imageUrl && (
             <img
               src={current.imageUrl}
               alt=""
-              className="mx-auto h-32 w-32 rounded-xl object-cover"
+              className="mx-auto h-36 w-36 rounded-3xl object-cover"
             />
           )}
-          <p className="text-3xl font-bold tracking-tight">{current.term}</p>
+          <p className="text-5xl font-extrabold tracking-normal">{current.term}</p>
           {current.example && (
-            <p className="text-sm text-muted-foreground italic">{current.example}</p>
+            <p className="font-display text-xl text-muted-foreground italic">
+              {current.example}
+            </p>
           )}
         </CardContent>
       </Card>
 
-      <div className="grid gap-2">
+      <div className="grid gap-3">
         {options.map((option) => {
           let state: "default" | "correct" | "wrong" = "default";
           if (selectedId) {
@@ -173,7 +175,7 @@ export function QuizPractice({ words, onComplete, onAbort }: QuizPracticeProps) 
               disabled={!!selectedId}
               onClick={() => handleSelect(option)}
               className={cn(
-                "h-auto min-h-12 justify-start whitespace-normal py-3 text-left transition-colors",
+                "h-auto min-h-16 justify-start whitespace-normal rounded-2xl py-4 text-left text-base transition-colors",
                 state === "correct" &&
                   "border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30",
                 state === "wrong" &&
@@ -198,8 +200,8 @@ export function QuizPractice({ words, onComplete, onAbort }: QuizPracticeProps) 
         <div className="space-y-2">
           <p className="text-center text-xs text-muted-foreground">
             {isAdvancing
-              ? "Следующее слово через секунду…"
-              : "Нажмите, чтобы перейти сразу"}
+              ? "Next word in a second..."
+              : "Tap to continue now"}
           </p>
           <Button
             onClick={goNext}
@@ -207,7 +209,7 @@ export function QuizPractice({ words, onComplete, onAbort }: QuizPracticeProps) 
             size="lg"
             variant={step + 1 >= total ? "default" : "secondary"}
           >
-            {step + 1 >= total ? "Завершить сессию" : "Следующее слово →"}
+            {step + 1 >= total ? "Finish Session" : "Next Word"}
           </Button>
         </div>
       )}

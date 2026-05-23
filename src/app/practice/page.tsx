@@ -1,11 +1,18 @@
-import { getCategories, getWords } from "@/lib/data";
+import { getCategories, getPracticeResults, getWords } from "@/lib/data";
 import { PracticeClient } from "@/components/practice/PracticeClient";
 
 export default async function PracticePage() {
-  const [words, categories] = await Promise.all([
+  const [words, categories, practiceResults] = await Promise.all([
     getWords(),
     getCategories(),
+    getPracticeResults(),
   ]);
 
-  return <PracticeClient words={words} categories={categories} />;
+  return (
+    <PracticeClient
+      words={words}
+      categories={categories}
+      practiceResults={practiceResults}
+    />
+  );
 }

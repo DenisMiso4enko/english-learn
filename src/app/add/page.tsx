@@ -8,7 +8,7 @@ export default async function AddWordPage() {
   ]);
 
   const lastCat = categories.find((c) => c.id === settings.lastCategoryId);
-  const defaultCategoryName = lastCat?.name ?? categories[0]?.name ?? "Общие";
+  const defaultCategoryName = lastCat?.name ?? categories[0]?.name ?? "General";
 
   return (
     <WordForm categories={categories} defaultCategoryName={defaultCategoryName} />

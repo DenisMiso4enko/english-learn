@@ -8,18 +8,19 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  clearDatabaseAction,
   exportDataAction,
   importDataAction,
   importNotesAction,
 } from "@/app/actions";
 import type { ExportData } from "@/types";
-import { Download, Upload } from "lucide-react";
+import { Download, RefreshCw, Trash2, Upload } from "lucide-react";
 
 export function ImportExportPanel() {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
   const [notesText, setNotesText] = useState("");
-  const [notesCategory, setNotesCategory] = useState("Общие");
+  const [notesCategory, setNotesCategory] = useState("General");
   const [message, setMessage] = useState("");
   const [pending, startTransition] = useTransition();
 
@@ -35,7 +36,7 @@ export function ImportExportPanel() {
       a.download = `slova-export-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      setMessage("Данные экспортированы");
+      setMessage("Data exported");
     });
   };
 
@@ -48,11 +49,11 @@ export function ImportExportPanel() {
       if (!data.words || !data.categories) throw new Error("Invalid format");
       startTransition(async () => {
         await importDataAction(data);
-        setMessage(`Импортировано: ${data.words.length} слов`);
+        setMessage(`Imported ${data.words.length} words`);
         router.refresh();
       });
     } catch {
-      setMessage("Ошибка импорта файла");
+      setMessage("Import failed");
     }
     e.target.value = "";
   };
@@ -62,35 +63,67 @@ export function ImportExportPanel() {
     startTransition(async () => {
       const count = await importNotesAction(notesText, notesCategory);
       setNotesText("");
-      setMessage(`Добавлено ${count} слов из заметок`);
+      setMessage(`Added ${count} words from notes`);
       router.refresh();
     });
   };
 
+  const handleClearDatabase = () => {
+    if (
+      !confirm(
+        "Clear all words, categories, and practice history? This cannot be undone.",
+      )
+    ) {
+      return;
+    }
+
+    startTransition(async () => {
+      try {
+        await clearDatabaseAction();
+        setNotesText("");
+        setMessage("Database cleared");
+        router.push("/");
+        router.refresh();
+      } catch {
+        setMessage("Failed to clear database");
+      }
+    });
+  };
+
   return (
-    <Card>
+    <Card className="bg-muted/70">
       <CardHeader>
-        <CardTitle className="text-base">Импорт и экспорт</CardTitle>
+        <div className="flex items-center gap-4">
+          <div className="grid h-14 w-14 place-items-center rounded-2xl bg-primary text-primary-foreground">
+            <RefreshCw className="h-7 w-7" />
+          </div>
+          <div>
+            <CardTitle className="section-title">Data Management</CardTitle>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Export, import, or reset your vocabulary data
+            </p>
+          </div>
+        </div>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="flex flex-col gap-2 sm:flex-row">
+      <CardContent className="space-y-7">
+        <div className="grid gap-4 sm:grid-cols-2">
           <Button
             variant="outline"
-            className="flex-1"
+            className="h-16 bg-card"
             onClick={handleExport}
             disabled={pending}
           >
             <Download />
-            Экспорт JSON
+            Export JSON
           </Button>
           <Button
             variant="outline"
-            className="flex-1"
+            className="h-16 bg-card"
             onClick={() => fileRef.current?.click()}
             disabled={pending}
           >
             <Upload />
-            Импорт JSON
+            Import JSON
           </Button>
           <input
             ref={fileRef}
@@ -101,18 +134,18 @@ export function ImportExportPanel() {
           />
         </div>
 
-        <div className="space-y-2 border-t pt-4">
-          <Label>Импорт из Заметок iPhone</Label>
+        <div className="space-y-3 rounded-3xl border border-dashed border-input p-5">
+          <Label className="text-base font-bold">Import From Notes</Label>
           <p className="text-xs text-muted-foreground">
-            Формат: одна строка — «слово — перевод» или «слово - перевод»
+            Format: one line per word, like “word - translation”
           </p>
           <Input
-            placeholder="Папка"
+            placeholder="Folder"
             value={notesCategory}
             onChange={(e) => setNotesCategory(e.target.value)}
           />
           <Textarea
-            placeholder={`hello — привет\nworld - мир`}
+            placeholder={`hello - greeting\nworld - planet`}
             value={notesText}
             onChange={(e) => setNotesText(e.target.value)}
             rows={5}
@@ -123,8 +156,28 @@ export function ImportExportPanel() {
             onClick={handleNotesImport}
             disabled={!notesText.trim() || pending}
           >
-            Импортировать из текста
+            Import Text
           </Button>
+        </div>
+
+        <div className="rounded-3xl border border-destructive/25 bg-destructive/5 p-5">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="font-bold text-destructive">Danger Zone</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Remove all words, folders, and practice history.
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={handleClearDatabase}
+              disabled={pending}
+            >
+              <Trash2 />
+              Clear Database
+            </Button>
+          </div>
         </div>
 
         {message && (

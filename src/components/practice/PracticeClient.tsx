@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
 import {
   Select,
   SelectContent,
@@ -14,43 +15,77 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { QuizPractice } from "@/components/practice/QuizPractice";
 import { MatchingPractice } from "@/components/practice/MatchingPractice";
 import { shuffle } from "@/lib/utils";
-import type { Category, Word } from "@/types";
-import { Link2, ListChecks } from "lucide-react";
+import type { Category, PracticeResult, Word } from "@/types";
+import { Folder, HelpCircle, Link2, ListChecks, Play } from "lucide-react";
 
 interface PracticeClientProps {
   words: Word[];
   categories: Category[];
+  practiceResults: PracticeResult[];
 }
 
-function pickQuizWords(words: Word[], categoryId: string): Word[] {
+function getPracticeCandidates(
+  words: Word[],
+  practiceResults: PracticeResult[],
+  categoryId: string,
+): Word[] {
   const filtered =
     categoryId === "all" ? words : words.filter((w) => w.categoryId === categoryId);
-  return shuffle(filtered).slice(0, 10);
+
+  const resultsByWord = new Map<string, PracticeResult[]>();
+  for (const result of practiceResults) {
+    const wordResults = resultsByWord.get(result.wordId) ?? [];
+    wordResults.push(result);
+    resultsByWord.set(result.wordId, wordResults);
+  }
+
+  return filtered.filter((word) => {
+    const wordResults = resultsByWord.get(word.id) ?? [];
+    if (wordResults.length === 0) return true;
+    return wordResults.some((result) => !result.correct);
+  });
 }
 
-function pickMatchingWords(words: Word[], categoryId: string): Word[] {
-  const filtered =
-    categoryId === "all" ? words : words.filter((w) => w.categoryId === categoryId);
-  return shuffle(filtered).slice(0, Math.min(6, filtered.length));
+function pickQuizWords(
+  words: Word[],
+  practiceResults: PracticeResult[],
+  categoryId: string,
+): Word[] {
+  return shuffle(getPracticeCandidates(words, practiceResults, categoryId)).slice(0, 10);
 }
 
-export function PracticeClient({ words, categories }: PracticeClientProps) {
+function pickMatchingWords(
+  words: Word[],
+  practiceResults: PracticeResult[],
+  categoryId: string,
+): Word[] {
+  const candidates = getPracticeCandidates(words, practiceResults, categoryId);
+  return shuffle(candidates).slice(0, Math.min(6, candidates.length));
+}
+
+export function PracticeClient({
+  words,
+  categories,
+  practiceResults,
+}: PracticeClientProps) {
   const [categoryId, setCategoryId] = useState<string>("all");
   const [activeMode, setActiveMode] = useState<"quiz" | "matching" | null>(null);
-  /** Зафиксированный набор слов на всю сессию — не меняется при revalidate */
+  const [selectedMode, setSelectedMode] = useState<"quiz" | "matching">("quiz");
+  /** Fixed word set for the whole session, unaffected by revalidation. */
   const [sessionWords, setSessionWords] = useState<Word[] | null>(null);
 
+  const practiceCandidates = useMemo(
+    () => getPracticeCandidates(words, practiceResults, categoryId),
+    [words, practiceResults, categoryId],
+  );
+
   const previewQuizCount = useMemo(() => {
-    const filtered =
-      categoryId === "all" ? words : words.filter((w) => w.categoryId === categoryId);
-    return Math.min(10, filtered.length);
-  }, [words, categoryId]);
+    return Math.min(10, practiceCandidates.length);
+  }, [practiceCandidates]);
 
   const previewMatchCount = useMemo(() => {
-    const filtered =
-      categoryId === "all" ? words : words.filter((w) => w.categoryId === categoryId);
-    return Math.min(6, filtered.length);
-  }, [words, categoryId]);
+    return Math.min(6, practiceCandidates.length);
+  }, [practiceCandidates]);
 
   const exitPractice = () => {
     setSessionWords(null);
@@ -58,19 +93,19 @@ export function PracticeClient({ words, categories }: PracticeClientProps) {
   };
 
   const startQuiz = () => {
-    setSessionWords(pickQuizWords(words, categoryId));
+    setSessionWords(pickQuizWords(words, practiceResults, categoryId));
     setActiveMode("quiz");
   };
 
   const startMatching = () => {
-    setSessionWords(pickMatchingWords(words, categoryId));
+    setSessionWords(pickMatchingWords(words, practiceResults, categoryId));
     setActiveMode("matching");
   };
 
   if (activeMode === "quiz" && sessionWords) {
     return (
-      <div className="space-y-4">
-        <h1 className="text-xl font-bold">Выбор ответа</h1>
+      <div className="mx-auto max-w-3xl space-y-8">
+        <h1 className="page-title">Multiple Choice</h1>
         <QuizPractice
           key={`quiz-${sessionWords.map((w) => w.id).join(",")}`}
           words={sessionWords}
@@ -83,8 +118,8 @@ export function PracticeClient({ words, categories }: PracticeClientProps) {
 
   if (activeMode === "matching" && sessionWords) {
     return (
-      <div className="space-y-4">
-        <h1 className="text-xl font-bold">Сопоставление</h1>
+      <div className="mx-auto max-w-4xl space-y-8">
+        <h1 className="page-title">Matching</h1>
         <MatchingPractice
           key={`match-${sessionWords.map((w) => w.id).join(",")}`}
           words={sessionWords}
@@ -96,89 +131,163 @@ export function PracticeClient({ words, categories }: PracticeClientProps) {
   }
 
   return (
-    <div className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-bold">Практика</h1>
-        <p className="text-sm text-muted-foreground">
-          Выберите режим и папку со словами
-        </p>
-      </header>
+    <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_440px]">
+      <section className="space-y-10">
+        <header>
+          <h1 className="page-title">Practice</h1>
+          <p className="mt-3 font-display text-2xl text-muted-foreground">
+            Choose a mode and folder
+          </p>
+        </header>
 
-      <div className="space-y-2">
-        <label className="text-sm font-medium">Папка</label>
-        <Select value={categoryId} onValueChange={setCategoryId}>
-          <SelectTrigger>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Все слова</SelectItem>
-            {categories.map((c) => (
-              <SelectItem key={c.id} value={c.id}>
-                {c.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+        <div className="space-y-4">
+          <label className="text-lg font-bold">Folder</label>
+          <Select value={categoryId} onValueChange={setCategoryId}>
+            <SelectTrigger className="h-20 rounded-3xl">
+              <div className="flex items-center gap-4">
+                <Folder className="h-8 w-8 text-primary" />
+                <SelectValue />
+              </div>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Words</SelectItem>
+              {categories.map((c) => (
+                <SelectItem key={c.id} value={c.id}>
+                  {c.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
 
-      {previewQuizCount < 4 && categoryId !== "all" && words.length >= 4 ? (
-        <p className="text-sm text-amber-600">
-          В этой папке мало слов для викторины. Добавьте ещё или выберите «Все слова».
-        </p>
-      ) : null}
+        {words.length > 0 && practiceCandidates.length === 0 ? (
+          <Card className="bg-secondary">
+            <CardContent className="p-7 text-center text-secondary-foreground">
+              All available words have already been answered correctly. Words
+              with mistakes will return to practice.
+            </CardContent>
+          </Card>
+        ) : null}
 
-      {words.length === 0 ? (
-        <Card>
-          <CardContent className="p-6 text-center text-muted-foreground">
-            Добавьте слова, чтобы начать практику
+        {words.length === 0 ? (
+          <Card>
+            <CardContent className="p-8 text-center text-muted-foreground">
+              Add words to start practicing
+            </CardContent>
+          </Card>
+        ) : practiceCandidates.length > 0 ? (
+          <Tabs
+            value={selectedMode}
+            onValueChange={(value) => setSelectedMode(value as "quiz" | "matching")}
+            className="w-full space-y-8"
+          >
+            <div className="space-y-4">
+              <p className="text-lg font-bold">Training Mode</p>
+              <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="quiz" className="gap-3 text-base">
+                  <ListChecks />
+                  4 Options
+                </TabsTrigger>
+                <TabsTrigger value="matching" className="gap-3 text-base">
+                  <Link2 />
+                  Match
+                </TabsTrigger>
+              </TabsList>
+            </div>
+
+            <TabsContent value="quiz" className="space-y-8">
+              <Card className="bg-card">
+                <CardContent className="flex gap-6 p-8">
+                  <div className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-secondary text-primary">
+                    <HelpCircle className="h-8 w-8" />
+                  </div>
+                  <div>
+                    <h2 className="section-title">How It Works</h2>
+                    <p className="mt-4 font-display text-xl leading-9 text-muted-foreground">
+                      You’ll see an English word and choose the correct
+                      translation from 4 options. Words answered correctly are
+                      skipped in the next session.
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {previewQuizCount < 4 ? (
+                <p className="text-sm font-semibold text-amber-700">
+                  Multiple choice needs at least 4 available words.
+                </p>
+              ) : null}
+
+              <Button
+                className="w-full"
+                size="lg"
+                disabled={previewQuizCount < 4}
+                onClick={startQuiz}
+              >
+                <Play />
+                Start ({previewQuizCount} words)
+              </Button>
+            </TabsContent>
+
+            <TabsContent value="matching" className="space-y-8">
+              <Card className="bg-card">
+                <CardContent className="flex gap-6 p-8">
+                  <div className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-secondary text-primary">
+                    <HelpCircle className="h-8 w-8" />
+                  </div>
+                  <div>
+                    <h2 className="section-title">How It Works</h2>
+                    <p className="mt-4 font-display text-xl leading-9 text-muted-foreground">
+                      Match English words with translations in two columns.
+                      Wrong attempts are saved in stats and may return in future
+                      sessions.
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Button
+                className="w-full"
+                size="lg"
+                disabled={previewMatchCount < 2}
+                onClick={startMatching}
+              >
+                <Play />
+                Start ({previewMatchCount} pairs)
+              </Button>
+            </TabsContent>
+          </Tabs>
+        ) : null}
+      </section>
+
+      <aside className="hidden space-y-8 xl:block">
+        <Card className="bg-secondary">
+          <CardContent className="space-y-5 p-9">
+            <div className="flex items-center justify-between">
+              <p className="font-bold uppercase tracking-wide text-secondary-foreground">
+                Your Progress
+              </p>
+              <p className="text-2xl font-extrabold text-primary">85%</p>
+            </div>
+            <Progress value={85} />
+            <p className="font-display leading-7 text-muted-foreground">
+              You learned 12 new words over the last week. Keep going!
+            </p>
           </CardContent>
         </Card>
-      ) : (
-        <Tabs defaultValue="quiz" className="w-full">
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="quiz" className="gap-2">
-              <ListChecks className="h-4 w-4" />
-              4 варианта
-            </TabsTrigger>
-            <TabsTrigger value="matching" className="gap-2">
-              <Link2 className="h-4 w-4" />
-              Сопоставить
-            </TabsTrigger>
-          </TabsList>
-          <TabsContent value="quiz" className="mt-4 space-y-3">
-            <Card>
-              <CardContent className="p-4 text-sm text-muted-foreground">
-                Слово на английском — выберите перевод из 4 вариантов. В сессии ровно{" "}
-                {previewQuizCount} слов, после ответа переход автоматически (можно
-                нажать «Следующее»).
-              </CardContent>
-            </Card>
-            <Button
-              className="w-full"
-              size="lg"
-              disabled={previewQuizCount < 4}
-              onClick={startQuiz}
-            >
-              Начать — {previewQuizCount} слов
-            </Button>
-          </TabsContent>
-          <TabsContent value="matching" className="mt-4 space-y-3">
-            <Card>
-              <CardContent className="p-4 text-sm text-muted-foreground">
-                Сопоставьте английские слова с переводами в двух колонках.
-              </CardContent>
-            </Card>
-            <Button
-              className="w-full"
-              size="lg"
-              disabled={previewMatchCount < 2}
-              onClick={startMatching}
-            >
-              Начать — {previewMatchCount} пар
-            </Button>
-          </TabsContent>
-        </Tabs>
-      )}
+
+        <Card className="overflow-hidden bg-primary text-primary-foreground">
+          <CardContent className="relative min-h-72 p-9">
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_80%_20%,rgba(255,255,255,0.22),transparent_32%)]" />
+            <div className="relative mt-24">
+              <p className="text-sm font-bold opacity-80">Daily Tip</p>
+              <h2 className="font-display mt-3 text-3xl font-bold leading-tight">
+                Spaced repetition improves recall
+              </h2>
+            </div>
+          </CardContent>
+        </Card>
+      </aside>
     </div>
   );
 }

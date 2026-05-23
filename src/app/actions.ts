@@ -61,6 +61,21 @@ export async function deleteWordAction(id: string) {
   redirect("/dictionary");
 }
 
+export async function clearDatabaseAction() {
+  await prisma.$transaction(async (tx) => {
+    await tx.practiceResult.deleteMany();
+    await tx.word.deleteMany();
+    await tx.category.deleteMany();
+    await tx.appSettings.upsert({
+      where: { id: "app" },
+      create: { id: "app", lastCategoryId: null, skipDefaultSeed: true },
+      update: { lastCategoryId: null, skipDefaultSeed: true },
+    });
+  });
+
+  revalidateAppData();
+}
+
 export async function recordPracticeAction(
   wordId: string,
   mode: PracticeMode,
@@ -120,8 +135,8 @@ export async function importDataAction(data: ExportData) {
 
   await prisma.appSettings.upsert({
     where: { id: "app" },
-    create: { id: "app" },
-    update: {},
+    create: { id: "app", skipDefaultSeed: false },
+    update: { skipDefaultSeed: false },
   });
 
   revalidateAppData();

@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import { DayPicker } from "react-day-picker";
-import { ru } from "react-day-picker/locale";
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
 
@@ -21,49 +20,54 @@ function Calendar({
 }: CalendarProps) {
   const activityDays = Object.entries(activityMap)
     .filter(([, count]) => count > 0)
-    .map(([date]) => new Date(date + "T12:00:00"));
+    .map(([date]) => {
+      const [y, m, d] = date.split("-").map(Number);
+      return new Date(y, m - 1, d);
+    });
 
   return (
     <DayPicker
-      locale={ru}
       showOutsideDays={showOutsideDays}
-      className={cn("p-3", className)}
+      className={cn("p-1", className)}
       modifiers={{
         active: activityDays,
         ...modifiers,
       }}
       modifiersClassNames={{
-        active: "relative font-semibold text-primary after:absolute after:bottom-0 after:left-1/2 after:h-1 after:w-1 after:-translate-x-1/2 after:rounded-full after:bg-primary",
+        active:
+          "font-semibold text-primary [&>button]:after:absolute [&>button]:after:bottom-1 [&>button]:after:left-1/2 [&>button]:after:h-1.5 [&>button]:after:w-1.5 [&>button]:after:-translate-x-1/2 [&>button]:after:rounded-full [&>button]:after:bg-primary",
         ...modifiersClassNames,
       }}
       classNames={{
-        months: "flex flex-col sm:flex-row gap-2",
-        month: "flex flex-col gap-4",
-        month_caption: "flex justify-center pt-1 relative items-center w-full",
-        caption_label: "text-sm font-medium",
+        months: "flex w-full flex-col",
+        month: "flex w-full flex-col gap-3",
+        month_caption: "relative flex items-center justify-center py-1",
+        caption_label: "text-sm font-semibold",
         nav: "flex items-center gap-1",
         button_previous: cn(
           buttonVariants({ variant: "outline" }),
-          "absolute left-1 h-7 w-7 bg-transparent p-0 opacity-50 hover:opacity-100",
+          "absolute left-0 z-10 h-8 w-8 rounded-full bg-background/80 p-0 opacity-80 hover:opacity-100",
         ),
         button_next: cn(
           buttonVariants({ variant: "outline" }),
-          "absolute right-1 h-7 w-7 bg-transparent p-0 opacity-50 hover:opacity-100",
+          "absolute right-0 z-10 h-8 w-8 rounded-full bg-background/80 p-0 opacity-80 hover:opacity-100",
         ),
         month_grid: "w-full border-collapse",
         weekdays: "flex",
-        weekday: "text-muted-foreground rounded-md w-9 font-normal text-[0.8rem]",
-        week: "flex w-full mt-2",
-        day: "relative p-0 text-center text-sm focus-within:relative focus-within:z-20 [&:has([aria-selected])]:bg-accent",
+        weekday:
+          "flex-1 text-center text-[0.7rem] font-medium uppercase tracking-wide text-muted-foreground",
+        week: "mt-1 flex w-full",
+        day: "relative flex flex-1 items-center justify-center p-0.5",
         day_button: cn(
           buttonVariants({ variant: "ghost" }),
-          "h-9 w-9 p-0 font-normal aria-selected:opacity-100",
+          "relative h-9 w-9 rounded-full p-0 text-sm font-normal aria-selected:opacity-100",
         ),
         selected:
-          "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground focus:bg-primary focus:text-primary-foreground",
-        today: "bg-accent text-accent-foreground",
-        outside: "text-muted-foreground opacity-50",
-        disabled: "text-muted-foreground opacity-50",
+          "[&>button]:bg-primary [&>button]:text-primary-foreground [&>button]:hover:bg-primary [&>button]:hover:text-primary-foreground",
+        today:
+          "[&>button]:ring-2 [&>button]:ring-primary/35 [&>button]:ring-offset-2 [&>button]:ring-offset-background",
+        outside: "[&>button]:text-muted-foreground [&>button]:opacity-40",
+        disabled: "text-muted-foreground opacity-40",
         hidden: "invisible",
         ...classNames,
       }}

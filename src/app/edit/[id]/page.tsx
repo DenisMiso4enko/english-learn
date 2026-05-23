@@ -25,7 +25,7 @@ export default async function EditWordPage({
     <WordForm
       word={word}
       categories={categories}
-      defaultCategoryName={categoryMap[word.categoryId] ?? "Общие"}
+      defaultCategoryName={categoryMap[word.categoryId] ?? "General"}
     />
   );
 }

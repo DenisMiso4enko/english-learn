@@ -1,5 +1,11 @@
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
+import {
+  buildActivityMap,
+  formatDateKeyInTimeZone,
+  getAppTimeZone,
+  getUtcBoundsForLocalDay,
+} from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
 import { CACHE_TAGS } from "@/lib/cache-tags";
 import {
@@ -10,19 +16,96 @@ import {
 import type { Category, ExportData, Word } from "@/types";
 
 const DEFAULT_CATEGORIES = [
-  { name: "Работа", color: "#6366f1" },
-  { name: "Путешествия", color: "#0ea5e9" },
-  { name: "Общие", color: "#8b5cf6" },
+  { name: "Work", color: "#6366f1" },
+  { name: "Travel", color: "#0ea5e9" },
+  { name: "General", color: "#8b5cf6" },
 ];
+
+const LEGACY_CATEGORY_NAMES = [
+  { from: "Работа", to: "Work" },
+  { from: "Путешествия", to: "Travel" },
+  { from: "Общие", to: "General" },
+];
+
+async function normalizeCategories() {
+  await prisma.$transaction(async (tx) => {
+    for (const { from, to } of LEGACY_CATEGORY_NAMES) {
+      const sources = await tx.category.findMany({
+        where: { name: from },
+        orderBy: { createdAt: "asc" },
+      });
+      if (sources.length === 0) continue;
+
+      let target = await tx.category.findFirst({
+        where: { name: to },
+        orderBy: { createdAt: "asc" },
+      });
+
+      let sourcesToMerge = sources;
+      if (!target) {
+        target = await tx.category.update({
+          where: { id: sources[0].id },
+          data: { name: to },
+        });
+        sourcesToMerge = sources.slice(1);
+      }
+
+      for (const source of sourcesToMerge) {
+        await tx.word.updateMany({
+          where: { categoryId: source.id },
+          data: { categoryId: target.id },
+        });
+        await tx.appSettings.updateMany({
+          where: { lastCategoryId: source.id },
+          data: { lastCategoryId: target.id },
+        });
+        await tx.category.delete({ where: { id: source.id } });
+      }
+    }
+
+    const categories = await tx.category.findMany({
+      orderBy: [{ name: "asc" }, { createdAt: "asc" }],
+    });
+    const canonicalByName = new Map<string, string>();
+
+    for (const category of categories) {
+      const key = category.name.trim().toLowerCase();
+      const canonicalId = canonicalByName.get(key);
+      if (!canonicalId) {
+        canonicalByName.set(key, category.id);
+        continue;
+      }
+
+      await tx.word.updateMany({
+        where: { categoryId: category.id },
+        data: { categoryId: canonicalId },
+      });
+      await tx.appSettings.updateMany({
+        where: { lastCategoryId: category.id },
+        data: { lastCategoryId: canonicalId },
+      });
+      await tx.category.delete({ where: { id: category.id } });
+    }
+  });
+}
 
 export async function seedIfEmpty() {
   const count = await prisma.category.count();
-  if (count > 0) return;
+  if (count > 0) {
+    await normalizeCategories();
+    return;
+  }
+
+  const settings = await prisma.appSettings.findUnique({ where: { id: "app" } });
+  if (settings?.skipDefaultSeed) {
+    return;
+  }
+
   await prisma.category.createMany({ data: DEFAULT_CATEGORIES });
   await prisma.appSettings.upsert({
     where: { id: "app" },
     create: { id: "app" },
-    update: {},
+    update: { skipDefaultSeed: false },
   });
 }
 
@@ -62,14 +145,22 @@ const getWordsCached = unstable_cache(
 
 export const getWords = cache(getWordsCached);
 
-export const getRecentWords = cache(async (limit = 5) => {
-  await seedIfEmpty();
-  const words = await prisma.word.findMany({
-    orderBy: { createdAt: "desc" },
-    take: limit,
-  });
-  return words.map(serializeWord);
-});
+const getRecentWordsCached = unstable_cache(
+  async (limit: number) => {
+    await seedIfEmpty();
+    const words = await prisma.word.findMany({
+      orderBy: { createdAt: "desc" },
+      take: limit,
+    });
+    return words.map(serializeWord);
+  },
+  ["words-recent"],
+  { tags: [CACHE_TAGS.words], revalidate: 30 },
+);
+
+export const getRecentWords = cache(async (limit = 5) =>
+  getRecentWordsCached(limit),
+);
 
 export const getWordById = cache(async (id: string) => {
   const word = await prisma.word.findUnique({ where: { id } });
@@ -83,17 +174,17 @@ export const getSettings = cache(async () => {
 });
 
 export const getTodayProgress = cache(async () => {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const tomorrow = new Date(today);
-  tomorrow.setDate(tomorrow.getDate() + 1);
+  const timeZone = getAppTimeZone();
+  const now = new Date();
+  const dateKey = formatDateKeyInTimeZone(now, timeZone);
+  const { start, end } = getUtcBoundsForLocalDay(dateKey, timeZone);
 
   const results = await prisma.practiceResult.findMany({
-    where: { createdAt: { gte: today, lt: tomorrow } },
+    where: { createdAt: { gte: start, lt: end } },
   });
 
   return {
-    date: today.toISOString().slice(0, 10),
+    date: dateKey,
     practiced: results.length,
     correct: results.filter((r) => r.correct).length,
   };
@@ -122,17 +213,28 @@ const getPracticeStatsCached = unstable_cache(
 
 export const getPracticeStatsByWord = cache(getPracticeStatsCached);
 
+const getPracticeResultsCached = unstable_cache(
+  async () => {
+    const results = await prisma.practiceResult.findMany({
+      orderBy: { createdAt: "desc" },
+    });
+    return results.map(serializePracticeResult);
+  },
+  ["practice-results"],
+  { tags: [CACHE_TAGS.stats], revalidate: 30 },
+);
+
+export const getPracticeResults = cache(getPracticeResultsCached);
+
 const getActivityCached = unstable_cache(
   async () => {
+    const timeZone = getAppTimeZone();
     const results = await prisma.practiceResult.findMany({
       select: { createdAt: true },
     });
-    const map: Record<string, number> = {};
-    for (const r of results) {
-      const day = r.createdAt.toISOString().slice(0, 10);
-      map[day] = (map[day] ?? 0) + 1;
-    }
-    return map;
+    return buildActivityMap(results, (date) =>
+      formatDateKeyInTimeZone(date, timeZone),
+    );
   },
   ["stats-activity"],
   { tags: [CACHE_TAGS.stats], revalidate: 30 },

@@ -92,7 +92,7 @@ export function MatchingPractice({ words, onComplete, onAbort }: MatchingPractic
   const handleAbort = () => {
     if (
       answered > 0 &&
-      !confirm("Прервать практику? Уже сделанные ответы сохранены.")
+      !confirm("Exit practice? Answers you already gave are saved.")
     ) {
       return;
     }
@@ -104,14 +104,14 @@ export function MatchingPractice({ words, onComplete, onAbort }: MatchingPractic
     return (
       <Card>
         <CardContent className="p-6 text-center text-muted-foreground">
-          Нужно минимум 2 слова для сопоставления
+          You need at least 2 words for matching
         </CardContent>
       </Card>
     );
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <PracticeHeader
         current={done ? total : answered + 1}
         total={total}
@@ -120,8 +120,8 @@ export function MatchingPractice({ words, onComplete, onAbort }: MatchingPractic
         onAbort={handleAbort}
       />
 
-      <p className="text-center text-sm text-muted-foreground">
-        Нажмите слово слева, затем перевод справа
+      <p className="text-center font-display text-xl text-muted-foreground">
+        Select a word on the left, then its translation on the right
       </p>
 
       <div className="grid grid-cols-2 gap-3">
@@ -133,7 +133,7 @@ export function MatchingPractice({ words, onComplete, onAbort }: MatchingPractic
               disabled={matched.has(word.id)}
               onClick={() => handleTermClick(word.id)}
               className={cn(
-                "w-full rounded-lg border px-3 py-3 text-left text-sm font-medium transition-all",
+                "w-full rounded-2xl border bg-card px-4 py-4 text-left text-base font-bold transition-all",
                 matched.has(word.id) &&
                   "border-emerald-500/50 bg-emerald-50/50 opacity-50 dark:bg-emerald-950/20",
                 selectedTermId === word.id && "border-primary ring-2 ring-primary/30",
@@ -154,7 +154,7 @@ export function MatchingPractice({ words, onComplete, onAbort }: MatchingPractic
               disabled={matched.has(item.id)}
               onClick={() => handleTranslationClick(item.id)}
               className={cn(
-                "w-full rounded-lg border px-3 py-3 text-left text-sm transition-all",
+                "w-full rounded-2xl border bg-card px-4 py-4 text-left text-base transition-all",
                 matched.has(item.id) &&
                   "border-emerald-500/50 bg-emerald-50/50 opacity-50 dark:bg-emerald-950/20",
                 selectedTranslationId === item.id &&
@@ -172,13 +172,13 @@ export function MatchingPractice({ words, onComplete, onAbort }: MatchingPractic
 
       {done && (
         <Card>
-          <CardContent className="space-y-4 p-6 text-center">
-            <p className="text-lg font-semibold">Все пары сопоставлены!</p>
+          <CardContent className="space-y-4 p-8 text-center">
+            <p className="section-title">All Pairs Matched!</p>
             <p className="text-sm text-muted-foreground">
-              Попыток: {attemptCount} · Верно с первого раза: {correctCount}/{total}
+              Attempts: {attemptCount} · First-try correct: {correctCount}/{total}
             </p>
             <Button onClick={handleFinish} className="w-full" size="lg">
-              Вернуться к практике
+              Back to Practice
             </Button>
           </CardContent>
         </Card>

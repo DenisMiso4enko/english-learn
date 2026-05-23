@@ -1,10 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { WordCard } from "@/components/words/WordCard";
 import type { Category, Word } from "@/types";
-import { Search } from "lucide-react";
+import { Plus, Search, SlidersHorizontal } from "lucide-react";
 
 interface DictionaryClientProps {
   words: Word[];
@@ -44,42 +46,47 @@ export function DictionaryClient({
   }, [filtered]);
 
   return (
-    <div className="space-y-4">
-      <header>
-        <h1 className="text-2xl font-bold">Словарь</h1>
-        <p className="text-sm text-muted-foreground">
-          {words.length} {words.length === 1 ? "слово" : "слов"}
-        </p>
+    <div className="space-y-9">
+      <header className="flex items-start justify-between gap-4">
+        <div>
+          <h1 className="page-title">Dictionary</h1>
+          <p className="mt-2 text-xl text-muted-foreground">
+          {words.length} {words.length === 1 ? "word" : "words"}
+          </p>
+        </div>
+        <Button size="icon" variant="secondary" className="mt-2 lg:hidden">
+          <SlidersHorizontal />
+        </Button>
       </header>
 
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <Search className="absolute left-6 top-1/2 h-7 w-7 -translate-y-1/2 text-muted-foreground" />
         <Input
-          placeholder="Поиск..."
+          placeholder="Search words..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="pl-9"
+          className="h-20 rounded-3xl pl-16 text-xl shadow-[0_10px_30px_rgba(0,75,227,0.04)]"
         />
       </div>
 
-      <div className="flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="flex gap-4 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <button
           type="button"
           onClick={() => setActiveCategory("all")}
-          className={`shrink-0 rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
+          className={`shrink-0 rounded-full px-7 py-3 font-bold transition-colors ${
             activeCategory === "all"
               ? "bg-primary text-primary-foreground"
               : "bg-secondary text-secondary-foreground"
           }`}
         >
-          Все
+          All
         </button>
         {categories.map((cat) => (
           <button
             key={cat.id}
             type="button"
             onClick={() => setActiveCategory(cat.id)}
-            className={`shrink-0 rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
+            className={`shrink-0 rounded-full px-7 py-3 font-bold transition-colors ${
               activeCategory === cat.id
                 ? "bg-primary text-primary-foreground"
                 : "bg-secondary text-secondary-foreground"
@@ -90,28 +97,59 @@ export function DictionaryClient({
         ))}
       </div>
 
-      {filtered.length === 0 ? (
-        <p className="py-12 text-center text-muted-foreground">Ничего не найдено</p>
+      {words.length === 0 ? (
+        <div className="flex flex-col items-center gap-4 py-16 text-center">
+          <p className="text-muted-foreground">Your dictionary is empty</p>
+          <Button asChild>
+            <Link href="/add">
+              <Plus />
+              Add Your First Word
+            </Link>
+          </Button>
+        </div>
+      ) : filtered.length === 0 ? (
+        <p className="py-16 text-center text-muted-foreground">No words found</p>
       ) : activeCategory === "all" ? (
-        Array.from(grouped.entries()).map(([catId, catWords]) => (
-          <section key={catId} className="space-y-2">
-            <h2 className="text-sm font-semibold text-primary">
+        <div className="space-y-8">
+          {Array.from(grouped.entries()).map(([catId, catWords]) => (
+          <section key={catId} className="space-y-5">
+            <h2 className="font-bold text-primary">
               {categoryMap[catId]}
             </h2>
-            <div className="space-y-2">
+            <div className="grid gap-5">
               {catWords.map((word) => (
-                <WordCard key={word.id} word={word} />
+                <WordCard
+                  key={word.id}
+                  word={word}
+                  categoryName={categoryMap[word.categoryId]}
+                />
               ))}
             </div>
           </section>
-        ))
+          ))}
+        </div>
       ) : (
-        <div className="space-y-2">
+        <div className="grid gap-5">
           {filtered.map((word) => (
-            <WordCard key={word.id} word={word} />
+            <WordCard
+              key={word.id}
+              word={word}
+              categoryName={categoryMap[word.categoryId]}
+            />
           ))}
         </div>
       )}
+
+      <Button
+        asChild
+        size="lg"
+        className="fixed bottom-28 right-6 z-40 h-20 px-8 lg:hidden"
+      >
+        <Link href="/add">
+          <Plus />
+          Add Word
+        </Link>
+      </Button>
     </div>
   );
 }

@@ -1,14 +1,23 @@
 import type { Metadata, Viewport } from "next";
-import { BottomNav } from "@/components/layout/BottomNav";
+import { JetBrains_Mono } from "next/font/google";
+import { AppShell } from "@/components/layout/BottomNav";
 import "./globals.css";
 
+const jetBrainsMono = JetBrains_Mono({
+  subsets: ["latin", "cyrillic"],
+  variable: "--font-jetbrains-mono",
+});
+
 export const metadata: Metadata = {
-  title: "Слова — English Learn",
-  description: "Приложение для изучения английских слов",
+  title: "Linguist — English Learn",
+  description: "A personal English vocabulary practice app",
 };
 
 export const viewport: Viewport = {
-  themeColor: "#6366f1",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f7fafe" },
+    { media: "(prefers-color-scheme: dark)", color: "#10141d" },
+  ],
   width: "device-width",
   initialScale: 1,
 };
@@ -19,14 +28,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="ru">
+    <html lang="en" className={jetBrainsMono.variable}>
       <body>
-        <div className="min-h-dvh bg-background">
-          <main className="mx-auto max-w-lg px-4 pb-24 pt-4 safe-top">
-            {children}
-          </main>
-          <BottomNav />
-        </div>
+        <AppShell>{children}</AppShell>
       </body>
     </html>
   );

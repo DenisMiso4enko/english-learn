@@ -5,9 +5,7 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export function formatDateKey(date: Date): string {
-  return date.toISOString().slice(0, 10);
-}
+export { formatLocalDateKey as formatDateKey } from "@/lib/dates";
 
 export function shuffle<T>(array: T[]): T[] {
   const result = [...array];

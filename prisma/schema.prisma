@@ -1,4 +1,4 @@
-// Neon PostgreSQL — DATABASE_URL в prisma.config.ts, затем: npm run db:push
+// Neon PostgreSQL: set DATABASE_URL in prisma.config.ts, then run npm run db:push.
 generator client {
   provider = "prisma-client-js"
 }
@@ -53,6 +53,8 @@ model PracticeResult {
 }
 
 model AppSettings {
-  id             String  @id @default("app")
-  lastCategoryId String?
+  id               String  @id @default("app")
+  lastCategoryId   String?
+  /** When true, do not recreate Work/Travel/General after a manual database clear. */
+  skipDefaultSeed  Boolean @default(false)
 }

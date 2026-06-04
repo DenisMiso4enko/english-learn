@@ -185,9 +185,8 @@ export function CardMatchingPractice({
                   ? "bg-primary/8 text-foreground"
                   : "bg-secondary text-secondary-foreground",
                 isSelectedTerm && "border-primary ring-2 ring-primary/35",
-                isSuccess &&
-                  "border-emerald-500 bg-emerald-500 text-white",
-                isWrong && "border-rose-500 bg-rose-500 text-white",
+                isSuccess && "practice-card-success",
+                isWrong && "practice-card-error",
               )}
             >
               <span className="line-clamp-4">{card.text}</span>

@@ -33,7 +33,10 @@ export function MatchingPractice({ words, onComplete, onAbort }: MatchingPractic
     null,
   );
   const [matched, setMatched] = useState<Set<string>>(new Set());
-  const [wrongPair, setWrongPair] = useState(false);
+  const [wrongPair, setWrongPair] = useState<{
+    termId: string;
+    translationId: string;
+  } | null>(null);
   const [correctCount, setCorrectCount] = useState(0);
   const [attemptCount, setAttemptCount] = useState(0);
   const [, startTransition] = useTransition();
@@ -65,9 +68,9 @@ export function MatchingPractice({ words, onComplete, onAbort }: MatchingPractic
       setSelectedTranslationId(null);
       busyRef.current = false;
     } else {
-      setWrongPair(true);
+      setWrongPair({ termId, translationId });
       setTimeout(() => {
-        setWrongPair(false);
+        setWrongPair(null);
         setSelectedTermId(null);
         setSelectedTranslationId(null);
         busyRef.current = false;
@@ -139,13 +142,12 @@ export function MatchingPractice({ words, onComplete, onAbort }: MatchingPractic
               disabled={matched.has(word.id)}
               onClick={() => handleTermClick(word.id)}
               className={cn(
-                "w-full rounded-2xl border bg-card px-4 py-4 text-left text-base font-bold transition-all",
-                matched.has(word.id) &&
-                  "border-emerald-500/50 bg-emerald-50/50 opacity-50 dark:bg-emerald-950/20",
-                selectedTermId === word.id && "border-primary ring-2 ring-primary/30",
-                wrongPair &&
-                  selectedTermId === word.id &&
-                  "border-rose-500 bg-rose-50 dark:bg-rose-950/30",
+                "w-full rounded-2xl border bg-card px-4 py-4 text-left text-base font-bold text-foreground transition-all",
+                matched.has(word.id) && "practice-match-done",
+                selectedTermId === word.id &&
+                  !wrongPair &&
+                  "border-primary ring-2 ring-primary/30",
+                wrongPair?.termId === word.id && "practice-option-wrong",
               )}
             >
               {word.term}
@@ -160,14 +162,12 @@ export function MatchingPractice({ words, onComplete, onAbort }: MatchingPractic
               disabled={matched.has(item.id)}
               onClick={() => handleTranslationClick(item.id)}
               className={cn(
-                "w-full rounded-2xl border bg-card px-4 py-4 text-left text-base transition-all",
-                matched.has(item.id) &&
-                  "border-emerald-500/50 bg-emerald-50/50 opacity-50 dark:bg-emerald-950/20",
+                "w-full rounded-2xl border bg-card px-4 py-4 text-left text-base text-foreground transition-all",
+                matched.has(item.id) && "practice-match-done",
                 selectedTranslationId === item.id &&
+                  !wrongPair &&
                   "border-primary ring-2 ring-primary/30",
-                wrongPair &&
-                  selectedTranslationId === item.id &&
-                  "border-rose-500 bg-rose-50 dark:bg-rose-950/30",
+                wrongPair?.translationId === item.id && "practice-option-wrong",
               )}
             >
               {item.text}

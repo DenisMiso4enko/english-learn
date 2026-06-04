@@ -123,7 +123,7 @@ export default async function StatsPage() {
                 </div>
                 <div className="shrink-0 text-right lg:mt-4 lg:flex lg:items-center lg:justify-between">
                   <DifficultyBadge difficulty={word.difficulty} />
-                  <p className="mt-2 text-sm font-bold text-rose-600 lg:mt-0">
+                  <p className="mt-2 text-sm font-bold text-destructive lg:mt-0">
                     {wrong}/{total} mistakes
                   </p>
                 </div>

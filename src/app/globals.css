@@ -1,7 +1,7 @@
 @import "tailwindcss";
 @import "react-day-picker/style.css";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (@media (prefers-color-scheme: dark));
 
 @theme inline {
   --color-background: var(--background);
@@ -52,6 +52,16 @@
   --difficulty-medium-fg: #624000;
   --difficulty-hard-bg: #ffdad6;
   --difficulty-hard-fg: #93000a;
+  --practice-success-bg: #d1fae5;
+  --practice-success-fg: #064e3b;
+  --practice-success-border: #10b981;
+  --practice-error-bg: #ffe4e6;
+  --practice-error-fg: #9f1239;
+  --practice-error-border: #f43f5e;
+  --practice-success-solid-bg: #059669;
+  --practice-success-solid-fg: #ffffff;
+  --practice-error-solid-bg: #e11d48;
+  --practice-error-solid-fg: #ffffff;
 }
 
 .dark {
@@ -66,43 +76,63 @@
   --secondary: #223153;
   --secondary-foreground: #dbe4ff;
   --muted: #161c28;
-  --muted-foreground: #aab4c5;
-  --accent: #273861;
-  --accent-foreground: #edf2ff;
+  --muted-foreground: #c5d0e0;
+  --accent: #2d3f66;
+  --accent-foreground: #f0f4ff;
   --destructive: #d1493f;
-  --border: #2a3447;
+  --border: #3a465c;
   --input: #4a5670;
   --ring: #b7c4ff;
   --difficulty-medium-bg: #5a3b08;
   --difficulty-medium-fg: #ffddb3;
   --difficulty-hard-bg: #641f1f;
   --difficulty-hard-fg: #ffdad6;
+  --practice-success-bg: #0d3d32;
+  --practice-success-fg: #bbf7d0;
+  --practice-success-border: #34d399;
+  --practice-error-bg: #4a1520;
+  --practice-error-fg: #fecdd3;
+  --practice-error-border: #fb7185;
+  --practice-success-solid-bg: #059669;
+  --practice-success-solid-fg: #ffffff;
+  --practice-error-solid-bg: #e11d48;
+  --practice-error-solid-fg: #ffffff;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     --background: #10141d;
-    --foreground: #eef1f5;
-    --card: #171c27;
-    --card-foreground: #eef1f5;
-    --popover: #171c27;
-    --popover-foreground: #eef1f5;
-    --primary: #8ea7ff;
-    --primary-foreground: #07122f;
-    --secondary: #223153;
-    --secondary-foreground: #dbe4ff;
-    --muted: #161c28;
-    --muted-foreground: #aab4c5;
-    --accent: #273861;
-    --accent-foreground: #edf2ff;
-    --destructive: #d1493f;
-    --border: #2a3447;
-    --input: #4a5670;
+    --foreground: #f3f6fa;
+    --card: #1a2130;
+    --card-foreground: #f3f6fa;
+    --popover: #1a2130;
+    --popover-foreground: #f3f6fa;
+    --primary: #9eb4ff;
+    --primary-foreground: #0a1638;
+    --secondary: #2a3a5c;
+    --secondary-foreground: #e8eeff;
+    --muted: #1e2636;
+    --muted-foreground: #c5d0e0;
+    --accent: #2d3f66;
+    --accent-foreground: #f0f4ff;
+    --destructive: #f87171;
+    --border: #3a465c;
+    --input: #5a6a85;
     --ring: #b7c4ff;
     --difficulty-medium-bg: #5a3b08;
     --difficulty-medium-fg: #ffddb3;
     --difficulty-hard-bg: #641f1f;
     --difficulty-hard-fg: #ffdad6;
+    --practice-success-bg: #0d3d32;
+    --practice-success-fg: #bbf7d0;
+    --practice-success-border: #34d399;
+    --practice-error-bg: #4a1520;
+    --practice-error-fg: #fecdd3;
+    --practice-error-border: #fb7185;
+    --practice-success-solid-bg: #10b981;
+    --practice-success-solid-fg: #052e1f;
+    --practice-error-solid-bg: #f43f5e;
+    --practice-error-solid-fg: #fff1f2;
   }
 }
 
@@ -174,5 +204,50 @@
   }
   .safe-top {
     padding-top: max(0.5rem, env(safe-area-inset-top));
+  }
+
+  .practice-option-correct {
+    border-color: var(--practice-success-border) !important;
+    background-color: var(--practice-success-bg) !important;
+    color: var(--practice-success-fg) !important;
+  }
+
+  .practice-option-correct:hover {
+    background-color: var(--practice-success-bg) !important;
+    color: var(--practice-success-fg) !important;
+  }
+
+  .practice-option-wrong {
+    border-color: var(--practice-error-border) !important;
+    background-color: var(--practice-error-bg) !important;
+    color: var(--practice-error-fg) !important;
+  }
+
+  .practice-option-wrong:hover {
+    background-color: var(--practice-error-bg) !important;
+    color: var(--practice-error-fg) !important;
+  }
+
+  .practice-card-success {
+    border-color: var(--practice-success-border) !important;
+    background-color: var(--practice-success-solid-bg) !important;
+    color: var(--practice-success-solid-fg) !important;
+  }
+
+  .practice-card-error {
+    border-color: var(--practice-error-border) !important;
+    background-color: var(--practice-error-solid-bg) !important;
+    color: var(--practice-error-solid-fg) !important;
+  }
+
+  .practice-match-done {
+    border-color: color-mix(in srgb, var(--practice-success-border) 55%, transparent) !important;
+    background-color: color-mix(
+      in srgb,
+      var(--practice-success-bg) 65%,
+      var(--card)
+    ) !important;
+    color: var(--muted-foreground) !important;
+    opacity: 0.75;
   }
 }

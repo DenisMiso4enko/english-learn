@@ -27,13 +27,19 @@ interface PracticeClientProps {
   practiceResults: PracticeResult[];
 }
 
+function getWordsInCategory(words: Word[], categoryId: string): Word[] {
+  return categoryId === "all"
+    ? words
+    : words.filter((w) => w.categoryId === categoryId);
+}
+
+/** Words that were never practiced or had at least one wrong answer. */
 function getPracticeCandidates(
   words: Word[],
   practiceResults: PracticeResult[],
   categoryId: string,
 ): Word[] {
-  const filtered =
-    categoryId === "all" ? words : words.filter((w) => w.categoryId === categoryId);
+  const filtered = getWordsInCategory(words, categoryId);
 
   const resultsByWord = new Map<string, PracticeResult[]>();
   for (const result of practiceResults) {
@@ -49,12 +55,25 @@ function getPracticeCandidates(
   });
 }
 
+/** Review queue first, then the rest of the folder so sessions can always use the full category. */
+function buildPracticePool(
+  words: Word[],
+  practiceResults: PracticeResult[],
+  categoryId: string,
+): Word[] {
+  const inCategory = getWordsInCategory(words, categoryId);
+  const candidates = getPracticeCandidates(words, practiceResults, categoryId);
+  const candidateIds = new Set(candidates.map((w) => w.id));
+  const rest = inCategory.filter((w) => !candidateIds.has(w.id));
+  return [...shuffle(candidates), ...shuffle(rest)];
+}
+
 function pickQuizWords(
   words: Word[],
   practiceResults: PracticeResult[],
   categoryId: string,
 ): Word[] {
-  return shuffle(getPracticeCandidates(words, practiceResults, categoryId)).slice(0, 10);
+  return buildPracticePool(words, practiceResults, categoryId).slice(0, 10);
 }
 
 function pickMatchingWords(
@@ -62,8 +81,8 @@ function pickMatchingWords(
   practiceResults: PracticeResult[],
   categoryId: string,
 ): Word[] {
-  const candidates = getPracticeCandidates(words, practiceResults, categoryId);
-  return shuffle(candidates).slice(0, Math.min(6, candidates.length));
+  const pool = buildPracticePool(words, practiceResults, categoryId);
+  return pool.slice(0, Math.min(6, pool.length));
 }
 
 function pickCardWords(
@@ -71,12 +90,10 @@ function pickCardWords(
   practiceResults: PracticeResult[],
   categoryId: string,
 ): Word[] {
-  const candidates = shuffle(
-    getPracticeCandidates(words, practiceResults, categoryId),
-  );
+  const pool = buildPracticePool(words, practiceResults, categoryId);
   const pairCount =
-    candidates.length >= 8 ? 8 : candidates.length >= 6 ? 6 : candidates.length;
-  return candidates.slice(0, Math.max(2, pairCount));
+    pool.length >= 8 ? 8 : pool.length >= 6 ? 6 : pool.length;
+  return pool.slice(0, Math.max(2, pairCount));
 }
 
 export function PracticeClient({
@@ -90,25 +107,42 @@ export function PracticeClient({
   /** Fixed word set for the whole session, unaffected by revalidation. */
   const [sessionWords, setSessionWords] = useState<Word[] | null>(null);
 
+  const categoryWords = useMemo(
+    () => getWordsInCategory(words, categoryId),
+    [words, categoryId],
+  );
+
   const practiceCandidates = useMemo(
     () => getPracticeCandidates(words, practiceResults, categoryId),
     [words, practiceResults, categoryId],
   );
 
+  const practicePool = useMemo(
+    () => buildPracticePool(words, practiceResults, categoryId),
+    [words, practiceResults, categoryId],
+  );
+
   const previewQuizCount = useMemo(() => {
-    return Math.min(10, practiceCandidates.length);
-  }, [practiceCandidates]);
+    return Math.min(10, practicePool.length);
+  }, [practicePool]);
 
   const previewMatchCount = useMemo(() => {
-    return Math.min(6, practiceCandidates.length);
-  }, [practiceCandidates]);
+    return Math.min(6, practicePool.length);
+  }, [practicePool]);
 
   const previewCardPairs = useMemo(() => {
-    const n = practiceCandidates.length;
+    const n = practicePool.length;
     if (n >= 8) return 8;
     if (n >= 6) return 6;
     return n;
-  }, [practiceCandidates]);
+  }, [practicePool]);
+
+  const prioritizesReview = useMemo(
+    () =>
+      practiceCandidates.length > 0 &&
+      practiceCandidates.length < categoryWords.length,
+    [practiceCandidates.length, categoryWords.length],
+  );
 
   const exitPractice = () => {
     setSessionWords(null);
@@ -202,11 +236,10 @@ export function PracticeClient({
           </Select>
         </div>
 
-        {words.length > 0 && practiceCandidates.length === 0 ? (
+        {words.length > 0 && categoryWords.length === 0 ? (
           <Card className="bg-secondary">
             <CardContent className="p-7 text-center text-secondary-foreground">
-              All available words have already been answered correctly. Words
-              with mistakes will return to practice.
+              This folder has no words yet. Choose another folder or add words.
             </CardContent>
           </Card>
         ) : null}
@@ -217,7 +250,7 @@ export function PracticeClient({
               Add words to start practicing
             </CardContent>
           </Card>
-        ) : practiceCandidates.length > 0 ? (
+        ) : categoryWords.length > 0 ? (
           <Tabs
             value={selectedMode}
             onValueChange={(value) => setSelectedMode(value as TrainingMode)}
@@ -251,23 +284,30 @@ export function PracticeClient({
                     <h2 className="section-title">How It Works</h2>
                     <p className="mt-4 font-display text-xl leading-9 text-muted-foreground">
                       You’ll see an English word and choose the correct
-                      translation from 4 options. Words answered correctly are
-                      skipped in the next session.
+                      translation from 4 options. Words you missed are practiced
+                      first, then the rest of the folder.
                     </p>
                   </div>
                 </CardContent>
               </Card>
 
-              {previewQuizCount < 4 ? (
-                <p className="text-sm font-semibold text-amber-700">
-                  Multiple choice needs at least 4 available words.
+              {categoryWords.length < 4 ? (
+                <p className="text-sm font-semibold text-amber-700 dark:text-amber-300">
+                  Multiple choice needs at least 4 words in this folder (
+                  {categoryWords.length} now).
+                </p>
+              ) : prioritizesReview ? (
+                <p className="text-sm text-muted-foreground">
+                  {practiceCandidates.length} word
+                  {practiceCandidates.length === 1 ? "" : "s"} to review first, then
+                  others from the folder.
                 </p>
               ) : null}
 
               <Button
                 className="w-full"
                 size="lg"
-                disabled={previewQuizCount < 4}
+                disabled={categoryWords.length < 4}
                 onClick={startQuiz}
               >
                 <Play />
@@ -292,10 +332,16 @@ export function PracticeClient({
                 </CardContent>
               </Card>
 
+              {categoryWords.length < 2 ? (
+                <p className="text-sm font-semibold text-amber-700 dark:text-amber-300">
+                  Card match needs at least 2 words in this folder.
+                </p>
+              ) : null}
+
               <Button
                 className="w-full"
                 size="lg"
-                disabled={previewCardPairs < 2}
+                disabled={categoryWords.length < 2}
                 onClick={startCards}
               >
                 <Play />
@@ -320,10 +366,16 @@ export function PracticeClient({
                 </CardContent>
               </Card>
 
+              {categoryWords.length < 2 ? (
+                <p className="text-sm font-semibold text-amber-700 dark:text-amber-300">
+                  Column match needs at least 2 words in this folder.
+                </p>
+              ) : null}
+
               <Button
                 className="w-full"
                 size="lg"
-                disabled={previewMatchCount < 2}
+                disabled={categoryWords.length < 2}
                 onClick={startMatching}
               >
                 <Play />

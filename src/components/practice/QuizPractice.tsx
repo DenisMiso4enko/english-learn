@@ -166,20 +166,18 @@ export function QuizPractice({ words, onComplete, onAbort }: QuizPracticeProps) 
               onClick={() => handleSelect(option)}
               className={cn(
                 "h-auto min-h-16 justify-start whitespace-normal rounded-2xl py-4 text-left text-base transition-colors",
-                state === "correct" &&
-                  "border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30",
-                state === "wrong" &&
-                  "border-rose-500 bg-rose-50 dark:bg-rose-950/30",
+                state === "correct" && "practice-option-correct",
+                state === "wrong" && "practice-option-wrong",
               )}
             >
               <span className="flex-1">{option.text}</span>
               {selectedId && option.id === correctOptionId && (
-                <CheckCircle2 className="shrink-0 text-emerald-600" />
+                <CheckCircle2 className="shrink-0 text-[var(--practice-success-fg)]" />
               )}
               {selectedId &&
                 option.id === selectedId &&
                 option.id !== correctOptionId && (
-                  <XCircle className="shrink-0 text-rose-600" />
+                  <XCircle className="shrink-0 text-[var(--practice-error-fg)]" />
                 )}
             </Button>
           );

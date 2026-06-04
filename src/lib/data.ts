@@ -27,8 +27,25 @@ const LEGACY_CATEGORY_NAMES = [
   { from: "Общие", to: "General" },
 ];
 
+async function needsCategoryNormalization(): Promise<boolean> {
+  const legacyCount = await prisma.category.count({
+    where: { name: { in: LEGACY_CATEGORY_NAMES.map((l) => l.from) } },
+  });
+  if (legacyCount > 0) return true;
+
+  const categories = await prisma.category.findMany({ select: { name: true } });
+  const seen = new Set<string>();
+  for (const { name } of categories) {
+    const key = name.trim().toLowerCase();
+    if (seen.has(key)) return true;
+    seen.add(key);
+  }
+  return false;
+}
+
 async function normalizeCategories() {
-  await prisma.$transaction(async (tx) => {
+  await prisma.$transaction(
+    async (tx) => {
     for (const { from, to } of LEGACY_CATEGORY_NAMES) {
       const sources = await tx.category.findMany({
         where: { name: from },
@@ -86,13 +103,17 @@ async function normalizeCategories() {
       });
       await tx.category.delete({ where: { id: category.id } });
     }
-  });
+    },
+    { timeout: 30_000 },
+  );
 }
 
 export async function seedIfEmpty() {
   const count = await prisma.category.count();
   if (count > 0) {
-    await normalizeCategories();
+    if (await needsCategoryNormalization()) {
+      await normalizeCategories();
+    }
     return;
   }
 
@@ -111,10 +132,9 @@ export async function seedIfEmpty() {
 
 export async function getOrCreateCategory(name: string) {
   const trimmed = name.trim();
-  const categories = await prisma.category.findMany();
-  const existing = categories.find(
-    (c) => c.name.toLowerCase() === trimmed.toLowerCase(),
-  );
+  const existing = await prisma.category.findFirst({
+    where: { name: { equals: trimmed, mode: "insensitive" } },
+  });
   if (existing) return existing;
   return prisma.category.create({ data: { name: trimmed } });
 }

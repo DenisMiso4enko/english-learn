@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { PracticeHeader } from "@/components/practice/PracticeHeader";
 import { recordPracticeAction } from "@/app/actions";
 import { cn, shuffle } from "@/lib/utils";
+import { practiceTranslation } from "@/lib/wordFields";
 import type { Word } from "@/types";
 import { CheckCircle2, XCircle } from "lucide-react";
 
@@ -25,20 +26,19 @@ interface QuizPracticeProps {
 
 function buildOptions(word: Word, pool: Word[]): QuizOption[] {
   const distractors: QuizOption[] = [];
-  const seen = new Set([word.translation.trim().toLowerCase()]);
+  const answerText = practiceTranslation(word.translation, word.example);
+  const seen = new Set([answerText.toLowerCase()]);
 
   for (const w of shuffle(pool.filter((x) => x.id !== word.id))) {
-    const key = w.translation.trim().toLowerCase();
+    const text = practiceTranslation(w.translation, w.example);
+    const key = text.toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
-    distractors.push({ id: `d-${w.id}`, text: w.translation });
+    distractors.push({ id: `d-${w.id}`, text });
     if (distractors.length >= 3) break;
   }
 
-  return shuffle([
-    { id: `answer-${word.id}`, text: word.translation },
-    ...distractors,
-  ]);
+  return shuffle([{ id: `answer-${word.id}`, text: answerText }, ...distractors]);
 }
 
 export function QuizPractice({ words, onComplete, onAbort }: QuizPracticeProps) {
@@ -143,20 +143,10 @@ export function QuizPractice({ words, onComplete, onAbort }: QuizPracticeProps) 
       />
 
       <Card key={current.id}>
-        <CardContent className="space-y-5 p-8 text-center">
-          {current.imageUrl && (
-            <img
-              src={current.imageUrl}
-              alt=""
-              className="mx-auto h-36 w-36 rounded-3xl object-cover"
-            />
-          )}
-          <p className="text-5xl font-extrabold tracking-normal">{current.term}</p>
-          {current.example && (
-            <p className="font-display text-xl text-muted-foreground italic">
-              {current.example}
-            </p>
-          )}
+        <CardContent className="p-8 text-center">
+          <p className="text-3xl font-extrabold tracking-normal sm:text-4xl md:text-5xl">
+            {current.term}
+          </p>
         </CardContent>
       </Card>
 

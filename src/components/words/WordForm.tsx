@@ -1,20 +1,16 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { CategoryPicker } from "@/components/categories/CategoryPicker";
 import {
   deleteWordAction,
+  importNotesAction,
   saveWordAction,
 } from "@/app/actions";
 import type { Category, Difficulty, Word } from "@/types";
@@ -34,27 +30,19 @@ interface WordFormProps {
 }
 
 export function WordForm({ categories, word, defaultCategoryName }: WordFormProps) {
+  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const isEdit = Boolean(word);
+  const [bulkText, setBulkText] = useState("");
 
   const [term, setTerm] = useState(word?.term ?? "");
   const [translation, setTranslation] = useState(word?.translation ?? "");
   const [example, setExample] = useState(word?.example ?? "");
   const [categoryName, setCategoryName] = useState(defaultCategoryName);
-  const [customCategory, setCustomCategory] = useState(false);
   const [difficulty, setDifficulty] = useState<Difficulty>(
     word?.difficulty ?? "medium",
   );
   const [imageUrl, setImageUrl] = useState<string | undefined>(word?.imageUrl);
-  const categoryOptions = useMemo(() => {
-    const seen = new Set<string>();
-    return categories.filter((category) => {
-      const key = category.name.trim().toLowerCase();
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
-  }, [categories]);
 
   const handleImage = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -88,8 +76,23 @@ export function WordForm({ categories, word, defaultCategoryName }: WordFormProp
     });
   };
 
+  const handleBulkImport = () => {
+    if (!bulkText.trim() || !categoryName.trim()) return;
+    startTransition(async () => {
+      try {
+        const count = await importNotesAction(bulkText, categoryName);
+        if (count > 0) {
+          setBulkText("");
+          router.push("/dictionary");
+        }
+      } catch {
+        // importNotesAction failed (e.g. DB connection); stay on form
+      }
+    });
+  };
+
   return (
-    <div className="mx-auto max-w-3xl space-y-8">
+    <div className="mx-auto w-full max-w-3xl space-y-6 sm:space-y-8">
       <header>
         <h1 className="page-title">
           {isEdit ? "Edit Word" : "New Word"}
@@ -140,37 +143,11 @@ export function WordForm({ categories, word, defaultCategoryName }: WordFormProp
           />
         </div>
 
-        <div className="space-y-2">
-          <Label className="text-base font-bold">Folder / Category</Label>
-          {customCategory ? (
-            <Input
-              value={categoryName}
-              onChange={(e) => setCategoryName(e.target.value)}
-              placeholder="New folder"
-            />
-          ) : (
-            <Select value={categoryName} onValueChange={setCategoryName}>
-              <SelectTrigger>
-                <SelectValue placeholder="Choose a folder" />
-              </SelectTrigger>
-              <SelectContent>
-                {categoryOptions.map((c) => (
-                  <SelectItem key={c.id} value={c.name}>
-                    {c.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => setCustomCategory(!customCategory)}
-          >
-            {customCategory ? "Choose from list" : "Create new folder"}
-          </Button>
-        </div>
+        <CategoryPicker
+          categories={categories}
+          value={categoryName}
+          onValueChange={setCategoryName}
+        />
 
         <div className="space-y-2">
           <Label className="flex items-center gap-2 text-base font-bold">
@@ -239,6 +216,36 @@ export function WordForm({ categories, word, defaultCategoryName }: WordFormProp
           </CardContent>
         </Card>
       </form>
+
+      {!isEdit && (
+        <Card>
+          <CardContent className="space-y-4 p-7">
+            <div>
+              <h2 className="text-lg font-bold">Add Several Words</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                One line per word: <span className="font-medium">word - translation</span> or{" "}
+                <span className="font-medium">word - translation - example</span>. Example is
+                optional. Uses the folder selected above.
+              </p>
+            </div>
+            <Textarea
+              value={bulkText}
+              onChange={(e) => setBulkText(e.target.value)}
+              placeholder={`run - бежать\nbook - книга - I read a book every evening.`}
+              rows={6}
+            />
+            <Button
+              type="button"
+              variant="secondary"
+              className="w-full"
+              disabled={!bulkText.trim() || !categoryName.trim() || pending}
+              onClick={handleBulkImport}
+            >
+              {pending ? "Adding..." : "Add All Lines"}
+            </Button>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

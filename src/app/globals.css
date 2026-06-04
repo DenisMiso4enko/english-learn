@@ -110,6 +110,11 @@
   * {
     @apply border-border;
   }
+  html,
+  body {
+    width: 100%;
+    max-width: 100%;
+  }
   body {
     @apply bg-background text-foreground antialiased;
     font-family: var(--font-jetbrains-mono), "JetBrains Mono", ui-monospace,
@@ -140,23 +145,17 @@
   .page-title {
     font-family: var(--font-jetbrains-mono), "JetBrains Mono", ui-monospace,
       SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-    font-size: 2.45rem;
+    font-size: clamp(1.75rem, 6vw, 2.75rem);
     font-weight: 800;
-    line-height: 1.1;
+    line-height: 1.15;
     letter-spacing: 0;
     color: var(--foreground);
-  }
-
-  @media (min-width: 768px) {
-    .page-title {
-      font-size: 2.75rem;
-    }
   }
 
   .section-title {
     font-family: var(--font-jetbrains-mono), "JetBrains Mono", ui-monospace,
       SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-    font-size: 1.5rem;
+    font-size: clamp(1.2rem, 4vw, 1.5rem);
     font-weight: 800;
     letter-spacing: 0;
     color: var(--foreground);

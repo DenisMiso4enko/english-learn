@@ -12,11 +12,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { CardMatchingPractice } from "@/components/practice/CardMatchingPractice";
 import { QuizPractice } from "@/components/practice/QuizPractice";
 import { MatchingPractice } from "@/components/practice/MatchingPractice";
 import { shuffle } from "@/lib/utils";
 import type { Category, PracticeResult, Word } from "@/types";
-import { Folder, HelpCircle, Link2, ListChecks, Play } from "lucide-react";
+import { Folder, Grid3x3, HelpCircle, Link2, ListChecks, Play } from "lucide-react";
+
+type TrainingMode = "quiz" | "matching" | "cards";
 
 interface PracticeClientProps {
   words: Word[];
@@ -63,14 +66,27 @@ function pickMatchingWords(
   return shuffle(candidates).slice(0, Math.min(6, candidates.length));
 }
 
+function pickCardWords(
+  words: Word[],
+  practiceResults: PracticeResult[],
+  categoryId: string,
+): Word[] {
+  const candidates = shuffle(
+    getPracticeCandidates(words, practiceResults, categoryId),
+  );
+  const pairCount =
+    candidates.length >= 8 ? 8 : candidates.length >= 6 ? 6 : candidates.length;
+  return candidates.slice(0, Math.max(2, pairCount));
+}
+
 export function PracticeClient({
   words,
   categories,
   practiceResults,
 }: PracticeClientProps) {
   const [categoryId, setCategoryId] = useState<string>("all");
-  const [activeMode, setActiveMode] = useState<"quiz" | "matching" | null>(null);
-  const [selectedMode, setSelectedMode] = useState<"quiz" | "matching">("quiz");
+  const [activeMode, setActiveMode] = useState<TrainingMode | null>(null);
+  const [selectedMode, setSelectedMode] = useState<TrainingMode>("quiz");
   /** Fixed word set for the whole session, unaffected by revalidation. */
   const [sessionWords, setSessionWords] = useState<Word[] | null>(null);
 
@@ -85,6 +101,13 @@ export function PracticeClient({
 
   const previewMatchCount = useMemo(() => {
     return Math.min(6, practiceCandidates.length);
+  }, [practiceCandidates]);
+
+  const previewCardPairs = useMemo(() => {
+    const n = practiceCandidates.length;
+    if (n >= 8) return 8;
+    if (n >= 6) return 6;
+    return n;
   }, [practiceCandidates]);
 
   const exitPractice = () => {
@@ -102,9 +125,14 @@ export function PracticeClient({
     setActiveMode("matching");
   };
 
+  const startCards = () => {
+    setSessionWords(pickCardWords(words, practiceResults, categoryId));
+    setActiveMode("cards");
+  };
+
   if (activeMode === "quiz" && sessionWords) {
     return (
-      <div className="mx-auto max-w-3xl space-y-8">
+      <div className="mx-auto w-full max-w-3xl space-y-6 sm:space-y-8">
         <h1 className="page-title">Multiple Choice</h1>
         <QuizPractice
           key={`quiz-${sessionWords.map((w) => w.id).join(",")}`}
@@ -118,10 +146,24 @@ export function PracticeClient({
 
   if (activeMode === "matching" && sessionWords) {
     return (
-      <div className="mx-auto max-w-4xl space-y-8">
+      <div className="mx-auto w-full max-w-4xl space-y-6 sm:space-y-8">
         <h1 className="page-title">Matching</h1>
         <MatchingPractice
           key={`match-${sessionWords.map((w) => w.id).join(",")}`}
+          words={sessionWords}
+          onComplete={exitPractice}
+          onAbort={exitPractice}
+        />
+      </div>
+    );
+  }
+
+  if (activeMode === "cards" && sessionWords) {
+    return (
+      <div className="mx-auto w-full max-w-4xl space-y-6 sm:space-y-8">
+        <h1 className="page-title">Card Match</h1>
+        <CardMatchingPractice
+          key={`cards-${sessionWords.map((w) => w.id).join(",")}`}
           words={sessionWords}
           onComplete={exitPractice}
           onAbort={exitPractice}
@@ -178,19 +220,23 @@ export function PracticeClient({
         ) : practiceCandidates.length > 0 ? (
           <Tabs
             value={selectedMode}
-            onValueChange={(value) => setSelectedMode(value as "quiz" | "matching")}
+            onValueChange={(value) => setSelectedMode(value as TrainingMode)}
             className="w-full space-y-8"
           >
             <div className="space-y-4">
               <p className="text-lg font-bold">Training Mode</p>
-              <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="quiz" className="gap-3 text-base">
+              <TabsList className="grid h-auto w-full grid-cols-1 gap-2 sm:grid-cols-3">
+                <TabsTrigger value="quiz" className="gap-3 py-3 text-base">
                   <ListChecks />
                   4 Options
                 </TabsTrigger>
-                <TabsTrigger value="matching" className="gap-3 text-base">
+                <TabsTrigger value="cards" className="gap-3 py-3 text-base">
+                  <Grid3x3 />
+                  Cards
+                </TabsTrigger>
+                <TabsTrigger value="matching" className="gap-3 py-3 text-base">
                   <Link2 />
-                  Match
+                  Columns
                 </TabsTrigger>
               </TabsList>
             </div>
@@ -226,6 +272,34 @@ export function PracticeClient({
               >
                 <Play />
                 Start ({previewQuizCount} words)
+              </Button>
+            </TabsContent>
+
+            <TabsContent value="cards" className="space-y-8">
+              <Card className="bg-card">
+                <CardContent className="flex gap-6 p-8">
+                  <div className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-secondary text-primary">
+                    <Grid3x3 className="h-8 w-8" />
+                  </div>
+                  <div>
+                    <h2 className="section-title">How It Works</h2>
+                    <p className="mt-4 font-display text-xl leading-9 text-muted-foreground">
+                      English and translation cards are shuffled on one screen
+                      (12 or 16 cards). Tap a word, then its translation. Correct
+                      pairs turn green and disappear; wrong pairs flash red.
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Button
+                className="w-full"
+                size="lg"
+                disabled={previewCardPairs < 2}
+                onClick={startCards}
+              >
+                <Play />
+                Start ({previewCardPairs} pairs · {previewCardPairs * 2} cards)
               </Button>
             </TabsContent>
 

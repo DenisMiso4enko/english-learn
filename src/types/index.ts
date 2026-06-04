@@ -1,6 +1,6 @@
 export type Difficulty = "easy" | "medium" | "hard";
 
-export type PracticeMode = "quiz" | "matching";
+export type PracticeMode = "quiz" | "matching" | "cards";
 
 export interface Category {
   id: string;

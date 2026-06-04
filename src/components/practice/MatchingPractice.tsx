@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { PracticeHeader } from "@/components/practice/PracticeHeader";
 import { recordPracticeAction } from "@/app/actions";
 import { cn, shuffle } from "@/lib/utils";
+import { practiceTranslation } from "@/lib/wordFields";
 import type { Word } from "@/types";
 
 interface MatchingPracticeProps {
@@ -19,7 +20,12 @@ export function MatchingPractice({ words, onComplete, onAbort }: MatchingPractic
   const router = useRouter();
   const [sessionWords] = useState(() => words);
   const [shuffledTranslations] = useState(() =>
-    shuffle(sessionWords.map((w) => ({ id: w.id, text: w.translation }))),
+    shuffle(
+      sessionWords.map((w) => ({
+        id: w.id,
+        text: practiceTranslation(w.translation, w.example),
+      })),
+    ),
   );
 
   const [selectedTermId, setSelectedTermId] = useState<string | null>(null);

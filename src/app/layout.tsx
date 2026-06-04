@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { JetBrains_Mono } from "next/font/google";
 import { AppShell } from "@/components/layout/BottomNav";
+import { cn } from "@/lib/utils";
 import "./globals.css";
 
 const jetBrainsMono = JetBrains_Mono({
@@ -20,6 +21,7 @@ export const viewport: Viewport = {
   ],
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({
@@ -28,8 +30,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={jetBrainsMono.variable}>
-      <body>
+    <html lang="en" className={cn(jetBrainsMono.variable, "h-full w-full")}>
+      <body className="min-h-full w-full overflow-x-clip">
         <AppShell>{children}</AppShell>
       </body>
     </html>

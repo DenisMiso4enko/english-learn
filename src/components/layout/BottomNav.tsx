@@ -19,11 +19,18 @@ const links = [
   { href: "/stats", icon: BarChart3, label: "Stats", exact: false },
 ];
 
-function Brand() {
+function Brand({ compact = false }: { compact?: boolean }) {
   return (
-    <Link href="/" className="flex items-center gap-3 text-primary">
-      <Globe2 className="h-8 w-8" />
-      <span className="text-3xl font-extrabold tracking-normal">Linguist</span>
+    <Link href="/" className="flex min-w-0 items-center gap-2.5 text-primary">
+      <Globe2 className={cn("shrink-0", compact ? "h-7 w-7" : "h-8 w-8")} />
+      <span
+        className={cn(
+          "truncate font-extrabold tracking-normal",
+          compact ? "text-2xl" : "text-3xl",
+        )}
+      >
+        Linguist
+      </span>
     </Link>
   );
 }
@@ -39,10 +46,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const isActive = useActivePath();
 
   return (
-    <div className="min-h-dvh bg-background">
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[282px] border-r border-border/80 bg-muted px-6 py-8 lg:flex lg:flex-col">
+    <div className="min-h-dvh w-full overflow-x-clip bg-background">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[260px] flex-col border-r border-border/80 bg-muted px-5 py-8 xl:flex">
         <Brand />
-        <nav className="mt-20 space-y-3">
+        <nav className="mt-16 space-y-2">
           {links.map(({ href, icon: Icon, label, exact }) => {
             const active = isActive(href, exact);
             return (
@@ -50,13 +57,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 key={href}
                 href={href}
                 className={cn(
-                  "flex h-14 items-center gap-4 rounded-2xl px-5 text-base font-semibold transition-all",
+                  "flex h-12 items-center gap-3 rounded-2xl px-4 text-sm font-semibold transition-all",
                   active
                     ? "bg-secondary text-secondary-foreground"
                     : "text-foreground/80 hover:bg-card",
                 )}
               >
-                <Icon className="h-6 w-6" />
+                <Icon className="h-5 w-5 shrink-0" />
                 {label}
               </Link>
             );
@@ -64,44 +71,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </nav>
         <Link
           href="/add"
-          className="mt-auto flex h-16 items-center justify-center gap-3 rounded-2xl bg-primary px-5 text-lg font-bold text-primary-foreground shadow-[0_14px_30px_rgba(0,75,227,0.22)] transition-transform active:scale-[0.99]"
+          className="mt-auto flex h-14 items-center justify-center gap-2 rounded-2xl bg-primary px-4 text-base font-bold text-primary-foreground shadow-[0_14px_30px_rgba(0,75,227,0.22)] transition-transform active:scale-[0.99]"
         >
-          <Plus className="h-6 w-6" />
+          <Plus className="h-5 w-5" />
           Add New Word
         </Link>
       </aside>
 
-      <header className="mx-auto flex max-w-[1160px] items-center justify-between px-6 pt-7 lg:ml-[282px] lg:px-10">
-        <div className="lg:hidden">
-          <Brand />
-        </div>
-        <nav className="hidden flex-1 items-center justify-center gap-12 lg:flex">
-          {links.slice(0, 3).map(({ href, label, exact }) => {
-            const active = isActive(href, exact);
-            return (
-              <Link
-                key={href}
-                href={href}
-                className={cn(
-                  "border-b-2 px-3 py-2 font-bold transition-colors",
-                  active
-                    ? "border-primary text-primary"
-                    : "border-transparent text-foreground/80 hover:text-primary",
-                )}
-              >
-                {label}
-              </Link>
-            );
-          })}
-        </nav>
-        <div className="hidden lg:block" />
-      </header>
+      <div
+        className="flex min-h-dvh w-full min-w-0 flex-col xl:pl-[260px]"
+      >
+        <header className="sticky top-0 z-30 border-b border-border/80 bg-background/95 backdrop-blur-md xl:hidden">
+          <div className="flex items-center px-4 py-3 safe-top">
+            <Brand compact />
+          </div>
+        </header>
 
-      <main className="mx-auto max-w-[1160px] px-6 pb-32 pt-16 safe-top lg:ml-[282px] lg:px-10 lg:pb-16">
-        {children}
-      </main>
+        <main className="w-full min-w-0 flex-1 px-4 pb-28 pt-4 xl:max-w-5xl xl:px-10 xl:pb-10 xl:pt-8">
+          {children}
+        </main>
 
-      <BottomNav />
+        <BottomNav />
+      </div>
     </div>
   );
 }
@@ -110,8 +101,8 @@ export function BottomNav() {
   const isActive = useActivePath();
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-border/70 bg-background/88 shadow-[0_-18px_40px_rgba(0,75,227,0.08)] backdrop-blur-xl safe-bottom lg:hidden">
-      <div className="mx-auto flex max-w-xl items-stretch justify-around px-4 pt-2">
+    <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-border/70 bg-background/92 shadow-[0_-12px_32px_rgba(0,75,227,0.08)] backdrop-blur-xl safe-bottom xl:hidden">
+      <div className="flex w-full items-stretch justify-around gap-1 px-2 pt-2">
         {links.map(({ href, icon: Icon, label, exact }) => {
           const active = isActive(href, exact);
           return (
@@ -119,14 +110,14 @@ export function BottomNav() {
               key={href}
               href={href}
               className={cn(
-                "flex min-w-0 flex-1 flex-col items-center gap-1 rounded-3xl px-2 py-2 text-xs font-medium transition-colors",
+                "flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-2xl px-1 py-2 text-[11px] font-semibold transition-colors sm:text-xs",
                 active
                   ? "bg-secondary text-secondary-foreground"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
               <Icon className="h-6 w-6 shrink-0" />
-              <span className="truncate">{label}</span>
+              <span className="w-full truncate text-center">{label}</span>
             </Link>
           );
         })}

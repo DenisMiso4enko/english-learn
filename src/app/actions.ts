@@ -1,8 +1,11 @@
 "use server";
 
+import { PracticeMode as PrismaPracticeMode } from "@prisma/client";
+import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getOrCreateCategory } from "@/lib/data";
+import { parseNotesText } from "@/lib/parseNotesLine";
 import { revalidateAfterPracticeAnswer, revalidateAppData } from "@/lib/revalidate";
 import type { Difficulty, ExportData, PracticeMode } from "@/types";
 
@@ -76,15 +79,23 @@ export async function clearDatabaseAction() {
   revalidateAppData();
 }
 
+const PRACTICE_MODES: Record<PracticeMode, PrismaPracticeMode> = {
+  quiz: "quiz",
+  matching: "matching",
+  cards: "cards",
+};
+
 export async function recordPracticeAction(
   wordId: string,
   mode: PracticeMode,
   correct: boolean,
 ) {
   await prisma.practiceResult.create({
-    data: { wordId, mode, correct },
+    data: { wordId, mode: PRACTICE_MODES[mode], correct },
   });
-  revalidateAfterPracticeAnswer();
+  after(() => {
+    revalidateAfterPracticeAnswer();
+  });
 }
 
 export async function importDataAction(data: ExportData) {
@@ -143,39 +154,23 @@ export async function importDataAction(data: ExportData) {
 }
 
 export async function importNotesAction(text: string, categoryName: string) {
-  const lines = text
-    .split(/\n+/)
-    .map((line) => line.trim())
-    .filter(Boolean);
+  const parsed = parseNotesText(text);
+  if (!parsed.length) return 0;
 
-  let count = 0;
-  for (const line of lines) {
-    const match = line.match(/^(.+?)\s*[—\-–:]\s*(.+)$/);
-    let term: string | null = null;
-    let translation: string | null = null;
+  const category = await getOrCreateCategory(categoryName);
 
-    if (match) {
-      term = match[1].trim();
-      translation = match[2].trim();
-    } else {
-      const parts = line.split(/\s{2,}|\t/);
-      if (parts.length >= 2) {
-        term = parts[0].trim();
-        translation = parts.slice(1).join(" ").trim();
-      }
-    }
-
-    if (!term || !translation) continue;
-
-    const category = await getOrCreateCategory(categoryName);
-    await prisma.word.create({
-      data: { term, translation, categoryId: category.id, difficulty: "medium" },
-    });
-    count++;
-  }
+  await prisma.word.createMany({
+    data: parsed.map(({ term, translation, example }) => ({
+      term,
+      translation,
+      example: example ?? null,
+      categoryId: category.id,
+      difficulty: "medium" as const,
+    })),
+  });
 
   revalidateAppData();
-  return count;
+  return parsed.length;
 }
 
 export async function exportDataAction(): Promise<ExportData> {

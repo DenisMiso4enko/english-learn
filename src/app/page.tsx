@@ -27,7 +27,7 @@ export default async function HomePage() {
       <section className="grid items-center gap-10 lg:grid-cols-[0.9fr_1.1fr]">
         <div className="text-center lg:text-left">
           <div
-            className="mx-auto grid h-48 w-48 place-items-center rounded-full bg-[conic-gradient(var(--primary)_var(--progress),#e2e8f0_0)] p-4 lg:mx-0"
+            className="mx-auto grid h-36 w-36 place-items-center rounded-full bg-[conic-gradient(var(--primary)_var(--progress),#e2e8f0_0)] p-3 sm:h-48 sm:w-48 sm:p-4 lg:mx-0"
             style={{ "--progress": `${percent}%` } as CSSProperties}
           >
             <div className="grid h-full w-full place-items-center rounded-full bg-background">
@@ -42,7 +42,7 @@ export default async function HomePage() {
           <h1 className="font-display mt-10 text-3xl font-bold tracking-normal lg:text-5xl">
             Today’s Progress
           </h1>
-          <p className="mx-auto mt-4 max-w-xl font-display text-2xl leading-relaxed text-muted-foreground lg:mx-0">
+          <p className="mx-auto mt-4 max-w-xl font-display text-lg leading-relaxed text-muted-foreground sm:text-2xl lg:mx-0">
             {progress.practiced > 0
               ? "Great pace. Keep reinforcing your vocabulary."
               : "You’re almost started. Take the first step."}

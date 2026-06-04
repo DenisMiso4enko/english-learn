@@ -16,6 +16,7 @@ enum Difficulty {
 enum PracticeMode {
   quiz
   matching
+  cards
 }
 
 model Category {

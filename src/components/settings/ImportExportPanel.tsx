@@ -4,7 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { CategoryPicker } from "@/components/categories/CategoryPicker";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -13,14 +13,22 @@ import {
   importDataAction,
   importNotesAction,
 } from "@/app/actions";
-import type { ExportData } from "@/types";
+import type { Category, ExportData } from "@/types";
 import { Download, RefreshCw, Trash2, Upload } from "lucide-react";
 
-export function ImportExportPanel() {
+interface ImportExportPanelProps {
+  categories: Category[];
+  defaultCategoryName: string;
+}
+
+export function ImportExportPanel({
+  categories,
+  defaultCategoryName,
+}: ImportExportPanelProps) {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
   const [notesText, setNotesText] = useState("");
-  const [notesCategory, setNotesCategory] = useState("General");
+  const [notesCategory, setNotesCategory] = useState(defaultCategoryName);
   const [message, setMessage] = useState("");
   const [pending, startTransition] = useTransition();
 
@@ -61,10 +69,20 @@ export function ImportExportPanel() {
   const handleNotesImport = () => {
     if (!notesText.trim()) return;
     startTransition(async () => {
-      const count = await importNotesAction(notesText, notesCategory);
-      setNotesText("");
-      setMessage(`Added ${count} words from notes`);
-      router.refresh();
+      try {
+        const count = await importNotesAction(notesText, notesCategory);
+        setNotesText("");
+        if (count === 0) {
+          setMessage(
+            "No words imported. Check format: word - translation or word - translation - example",
+          );
+          return;
+        }
+        setMessage(`Added ${count} words from notes`);
+        router.push("/dictionary");
+      } catch {
+        setMessage("Import failed. Try again in a moment.");
+      }
     });
   };
 
@@ -137,15 +155,17 @@ export function ImportExportPanel() {
         <div className="space-y-3 rounded-3xl border border-dashed border-input p-5">
           <Label className="text-base font-bold">Import From Notes</Label>
           <p className="text-xs text-muted-foreground">
-            Format: one line per word, like “word - translation”
+            One line per word: <span className="font-medium">word - translation</span> or{" "}
+            <span className="font-medium">word - translation - example</span> (example is
+            optional)
           </p>
-          <Input
-            placeholder="Folder"
+          <CategoryPicker
+            categories={categories}
             value={notesCategory}
-            onChange={(e) => setNotesCategory(e.target.value)}
+            onValueChange={setNotesCategory}
           />
           <Textarea
-            placeholder={`hello - greeting\nworld - planet`}
+            placeholder={`hello - привет\napple - яблоко - I eat an apple every day.`}
             value={notesText}
             onChange={(e) => setNotesText(e.target.value)}
             rows={5}
@@ -154,7 +174,7 @@ export function ImportExportPanel() {
             variant="secondary"
             className="w-full"
             onClick={handleNotesImport}
-            disabled={!notesText.trim() || pending}
+            disabled={!notesText.trim() || !notesCategory.trim() || pending}
           >
             Import Text
           </Button>

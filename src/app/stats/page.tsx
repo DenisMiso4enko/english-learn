@@ -7,15 +7,21 @@ import {
   getCategories,
   getPracticeResults,
   getPracticeStatsByWord,
+  getSettings,
 } from "@/lib/data";
 import { BookOpen, Flame, MoreHorizontal } from "lucide-react";
 
 export default async function StatsPage() {
-  const [practiceResults, worstWords, categories] = await Promise.all([
+  const [practiceResults, worstWords, categories, settings] = await Promise.all([
     getPracticeResults(),
     getPracticeStatsByWord(),
     getCategories(),
+    getSettings(),
   ]);
+
+  const lastCat = categories.find((c) => c.id === settings.lastCategoryId);
+  const defaultCategoryName =
+    lastCat?.name ?? categories[0]?.name ?? "General";
 
   const categoryMap = buildCategoryMap(categories);
   const topWorst = worstWords.slice(0, 8);
@@ -128,7 +134,10 @@ export default async function StatsPage() {
         )}
       </section>
 
-      <ImportExportPanel />
+      <ImportExportPanel
+        categories={categories}
+        defaultCategoryName={defaultCategoryName}
+      />
     </div>
   );
 }
